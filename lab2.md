@@ -37,7 +37,7 @@ docker compose exec -T front nc -w 2 $ip 5432
 
 База принимала подключения. В контейнере `front` команда `nc` вернула `bad address 'db'`. Поэтому я повторил проверку по IP. Подключиться тоже не удалось, код выхода — 1.
 
-Чтобы проверить сохранность записей, пересоздал контейнер PostgreSQL и сравнил результаты двух запросов.
+Пересоздал контейнер PostgreSQL и сравнил, что было в базе до и после.
 
 ~~~powershell
 docker compose exec -T db psql -U coins -Atc 'select id,ticker from coins order by id'
@@ -57,29 +57,4 @@ docker compose exec -T db psql -U coins -Atc 'select id,ticker from coins order 
 
 ![Контейнеры и записи в базе](screens/state.png)
 
-## 2★. Восстановление и нагрузка
-
-При запуске API ждут готовности базы через `depends_on` с условием `service_healthy`. За перезапуск контейнеров отвечает `restart: unless-stopped`.
-
-Я остановил процесс PostgreSQL внутри контейнера. Если остановить сам контейнер командой `docker compose stop`, Docker оставит его выключенным.
-
-~~~powershell
-docker inspect -f '{{.RestartCount}}' cryptolist-db-1
-docker compose exec -T -u postgres db pg_ctl -D /var/lib/postgresql/data -m fast stop
-docker inspect -f '{{.RestartCount}}' cryptolist-db-1
-curl.exe -4 --cacert keys/cert.pem -i https://localhost/api
-~~~
-
-Счётчик перезапусков вырос с 0 до 1. В первом опыте через 844 мс API уже ответил `200`, во втором — через 880 мс. Это время до первой проверки. Точную длительность простоя измерить не удалось.
-
-Для проверки лимитов запустил [load.ps1](load.ps1). Восемь клиентов шесть секунд читали список с отдельной копии апи напрямую, чтобы не срабатывал лимит nginx.
-
-| CPU | Память | Ответов 200 | Ошибок |
-|---|---:|---:|---:|
-| 0,05 | 24 МиБ | 170 | 8 |
-| 0,05 | 192 МиБ | 441 | 0 |
-| 0,5 | 192 МиБ | 10 554 | 0 |
-
-При 24 МиБ процесс завершился с кодом 137, Docker показал `OOMKilled=true`. После увеличения памяти ошибки исчезли, но при 0,05 CPU счётчик `nr_throttled` дошёл до 65. При 0,5 CPU он составил 10. Для каждой копии API оставил 0,5 CPU и 192 МиБ.
-
-![docker stats и cpu.stat](screens/load.png)
+[Лаба 2★](lab2-star.md)

@@ -12,33 +12,23 @@
 
 Все три запуска начались после `git push`. Публикация и деплой разрешены только для `main`.
 
-![История запусков](screens/push.jpg)
+В [test-failure](https://github.com/mrnftsol2011/CryptoList/actions/runs/51827321886/job/160227851393) специально написал в тесте, что BTC неправильный тикер. Тест упал, до сборки дело не дошло.
 
-В ветке [test-failure](https://github.com/mrnftsol2011/CryptoList-archive/actions/runs/51641618354) я специально указал, что тикер BTC должен считаться неправильным. Тест упал, сборка не началась.
+![Ошибка в тесте на BTC](screens/failed-test.jpg)
 
-В [scan-baseline](https://github.com/mrnftsol2011/CryptoList-archive/actions/runs/51641618552) тесты прошли, но для сборки использовался `Dockerfile.bad`. На этом образе сработала проверка Trivy.
+В [scan-baseline](https://github.com/mrnftsol2011/CryptoList/actions/runs/51852614378/job/160308757262) тесты прошли. Тут я взял `Dockerfile.bad` из второй лабы. Trivy нашёл 638 HIGH и 22 CRITICAL. На этом всё и остановилось.
 
-В [main](https://github.com/mrnftsol2011/CryptoList-archive/actions/runs/51641546238) добавил тест для тикера `1INCH`. Все четыре теста прошли. Образ опубликовался, приложение запустилось на временной машине GitHub Actions.
+![Результат Trivy](screens/failed-scan.jpg)
+
+В [main](https://github.com/mrnftsol2011/CryptoList/actions/runs/51827321728/job/160227851464) прошли все четыре теста, в том числе на тикер `1INCH`. В образе на Alpine после обновления BusyBox осталось 0 HIGH и 0 CRITICAL. Образ ушёл в GHCR и запустился на временной машине GitHub Actions.
 
 ![Запуск основной ветки](screens/push-main.jpg)
-
-Снимки первых запусков с этими ошибками — [падающий тест](screens/failed-test.jpg) и [проверка Trivy](screens/failed-scan.jpg).
-
-## Результаты Trivy
-
-| Образ | HIGH | CRITICAL |
-|---|---:|---:|
-| [node:24](https://github.com/mrnftsol2011/CryptoList-archive/actions/runs/51641618552) | 619 | 20 |
-| [Alpine без npm в рабочем образе](https://github.com/mrnftsol2011/CryptoList-archive/actions/runs/51605789945) | 3 | 0 |
-| [После обновления BusyBox](https://github.com/mrnftsol2011/CryptoList-archive/actions/runs/51641546238) | 0 | 0 |
-
-Три оставшиеся строки HIGH относились к одной проблеме, `CVE-2026-124747`. Она затрагивала `busybox`, `busybox-binsh` и `ssl_client`. После обновления пакетов повторная проверка не нашла HIGH и CRITICAL.
 
 ## Деплой
 
 На этапе `Deploy` скачивается образ из GHCR. Compose запускает его с флагом `--no-build`. Так на стенд попадает именно та сборка, которую проверил Trivy.
 
-В [журнале запуска](https://github.com/mrnftsol2011/CryptoList-archive/actions/runs/51641546238/job/159625208997) для коммита `003dadd` виден результат запроса:
+Для коммита `08d6e74` проверил, что отвечает апи.
 
 ~~~bash
 curl -4fsSi --cacert keys/cert.pem https://localhost/api
@@ -53,20 +43,4 @@ X-Instance: A
 
 База на новом стенде пустая. После этого [api-check.js](api-check.js) добавляет запись, меняет её, проверяет результат и удаляет тестовые данные. Последним запускается [тест nginx](check.js).
 
-## 3★. Откат
-
-[rollback.sh](rollback.sh) запоминает ID рабочего образа и присваивает ему тег `cryptolist:previous`. Для проверки я заменил обе копии API на версию, в которой процесс сразу завершается с кодом 1. Если заменить только одну, nginx продолжит отправлять запросы на вторую.
-
-На запущенном стенде весь опыт можно повторить через Bash:
-
-~~~bash
-bash rollback.sh demo
-~~~
-
-В конце скрипт автоматически возвращает прежний образ. Для отдельного отката на той же машине есть команда `bash rollback.sh restore`.
-
-После установки сломанной версии API вернул `504`. При восстановлении первый запрос получил `502`, следующий — `200` от A. От начала восстановления до успешного ответа прошло **6,118 с**.
-
-Локально повторил опыт дважды. Получилось 6,036 и 6,091 с. После отката в базе остались BTC, ETH и SOL. Скрипт заменяет только контейнеры API.
-
-![Локальный откат](screens/rollback.png)
+[Лаба 3★](lab3-star.md)
