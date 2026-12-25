@@ -7,6 +7,7 @@
 [CryptoList](https://github.com/mrnftsol2011/CryptoList) - навайбкоженый проектик, список криптовалют с заметками. Можно добавить монету, изменить запись или удалить её.
 
 Страница написана на HTML, CSS и JavaScript. При добавлении монеты браузер отправляет `POST /api`, а при открытии страницы запрашивает список через `GET /api`. [Сервер на Node.js](api/server.js) хранит записи в [таблице coins](init.sql) в PostgreSQL.
+
 <img width="739" height="415" alt="image" src="https://github.com/user-attachments/assets/ec76be15-02c2-49b8-a46e-35c265829f57" />
 
 
