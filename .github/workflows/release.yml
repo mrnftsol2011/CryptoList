@@ -15,10 +15,11 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     env:
-      IMAGE: ghcr.io/mrnftsol2011/cryptolist-api:${{ github.sha }}
       TRIVY: aquasec/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36
     steps:
       - uses: actions/checkout@v4.2.2
+      - name: Image tag
+        run: echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/cryptolist-api:$GITHUB_SHA" >> "$GITHUB_ENV"
       - uses: actions/setup-node@v4.4.0
         with:
           node-version: '24.13.1'
