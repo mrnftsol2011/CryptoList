@@ -8,11 +8,9 @@
 
 [CryptoList](https://github.com/mrnftsol2011/CryptoList) - навайбкоженый проектик, список криптовалют с заметками. Можно добавить монету, изменить запись или удалить её.
 
-Страница написана на HTML, CSS и JavaScript. При добавлении монеты браузер отправляет `POST /api`, а при открытии страницы запрашивает список через `GET /api`. [Сервер на Node.js](api/server.js) хранит записи в [таблице coins](init.sql) в PostgreSQL.
+Фронт на HTML, CSS и JS. Список загружается через `GET /api`, новые монеты добавляются через `POST /api`. [Сервер на Node.js](api/server.js) хранит всё в [таблице coins](init.sql) в PostgreSQL.
 
 <img width="739" height="415" alt="image" src="https://github.com/user-attachments/assets/ec76be15-02c2-49b8-a46e-35c265829f57" />
-
-
 
 ## Запуск
 
@@ -24,7 +22,7 @@
 
 Скрипт создаёт пароли и самоподписанный сертификат, затем запускает nginx, два экземпляра API и базу. На Linux с OpenSSL можно выполнить `sh prepare.sh` и `docker compose up -d --build --wait`.
 
-Адрес сайта — [https://localhost](https://localhost). Браузер может предупредить о сертификате. Проверить АПИ с этим сертификатом можно так:
+Адрес сайта — [https://localhost](https://localhost). Браузер может предупредить о сертификате. АПИ проверял через curl.
 
 ~~~powershell
 curl.exe -4 --cacert keys/cert.pem https://localhost/api
@@ -38,7 +36,7 @@ curl.exe -4 --cacert keys/cert.pem https://localhost/api
 
 ![Список монет](screens/list.png)
 
-После [обновления страницы](screens/reload.png) остались три монеты. Для сравнения посмотрел что лежит в базе
+После [обновления страницы](screens/reload.png) остались три монеты. Сверил со списком в базе.
 
 ~~~powershell
 docker compose exec -T db psql -U coins -c "SELECT id, name, ticker, note FROM coins ORDER BY id"
@@ -46,4 +44,4 @@ docker compose exec -T db psql -U coins -c "SELECT id, name, ticker, note FROM c
 
 ![Результат запроса](screens/state.png)
 
-Проверку добавления, изменения и удаления можно повторить командой `node api-check.js`
+Повторить проверку — `node api-check.js`

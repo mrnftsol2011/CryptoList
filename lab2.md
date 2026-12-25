@@ -45,16 +45,8 @@ docker compose up -d --no-deps --force-recreate --wait db
 docker compose exec -T db psql -U coins -Atc 'select id,ticker from coins order by id'
 ~~~
 
-До и после пересоздания получил одинаковый список:
+До и после получил те же три строки — `1|BTC`, `2|ETH` и `3|SOL`. Данные остались в томе `cryptolist_coins`. В [init.sql](init.sql) есть только создание таблицы.
 
-~~~text
-1|BTC
-2|ETH
-3|SOL
-~~~
-
-Данные сохранились в томе `cryptolist_coins`. В [init.sql](init.sql) есть только создание таблицы.
-
-![Контейнеры и записи в базе](screens/state.png)
+[Контейнеры и записи в базе](screens/state.png)
 
 [Лаба 2★](lab2-star.md)
