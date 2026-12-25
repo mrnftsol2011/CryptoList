@@ -7,3 +7,4 @@ test('invalid ticker', () => {
 })
 test('ticker length boundary', () => assert.equal(valid('A'.repeat(12)), true))
 test('digits in tickers', () => assert.equal(valid('1INCH'), true))
+test('empty ticker', () => assert.equal(valid(''), false))
