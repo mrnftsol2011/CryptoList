@@ -14,6 +14,7 @@ restore() {
   test "$(docker image inspect "$tag" -f '{{.Id}}')" = "$id"
   API_IMAGE="$tag" docker compose up -d --no-build --no-deps --force-recreate --wait --wait-timeout 60 a b
   docker compose exec -T front nginx -s reload
+  sleep 1
   curl -4fsSi --retry 5 --retry-delay 1 --max-time 7 --cacert keys/cert.pem https://localhost/api
   echo
   echo "Rollback: $(($(date +%s%3N)-start)) ms"
@@ -37,6 +38,7 @@ case "${1:-}" in
     fi
     docker compose up -d --no-build --wait --wait-timeout 100
     docker compose exec -T front nginx -s reload
+    sleep 1
     curl -4fsSi --retry 5 --retry-delay 1 --cacert keys/cert.pem https://localhost/api
     trap - ERR
     echo
@@ -48,12 +50,15 @@ case "${1:-}" in
     record=.demo-base
     remember
     printf 'FROM cryptolist:demo-base\nCMD ["node","-e","process.exit(1)"]\n' | docker build -t cryptolist:broken -
-    trap 'restore; rm -f .demo-base' EXIT
+    trap 'restore || exit 1' EXIT
     API_IMAGE=cryptolist:broken docker compose up -d --no-build --no-deps --force-recreate a b
     sleep 2
     status=$(curl -4sS --cacert keys/cert.pem -o /dev/null -w '%{http_code}' https://localhost/api)
     echo "Broken release: HTTP $status"
     [[ $status == 50[234] ]]
+    trap - EXIT
+    restore
+    rm -f .demo-base
     ;;
   *) echo 'Usage: rollback.sh deploy IMAGE | restore | demo' >&2; exit 2 ;;
 esac

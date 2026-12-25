@@ -6,6 +6,7 @@ if ((git remote get-url origin) -ne "https://github.com/$repo.git" -or (git bran
     throw 'Expected CryptoList main'
 }
 if (git status --porcelain) { throw 'Commit local changes first' }
+if (!(Test-Path .env) -or !(Test-Path keys/cert.pem)) { throw 'Run start.ps1 first' }
 $head = git rev-parse HEAD
 $sha = git log -1 --format=%H -- . ':(exclude)*.md' ':(exclude)screens/**'
 if ($Push) {
