@@ -10,25 +10,38 @@
 
 Фронт на HTML, CSS и JS. Список загружается через `GET /api`, новые монеты добавляются через `POST /api`. [Сервер на Node.js](api/server.js) хранит всё в [таблице coins](init.sql) в PostgreSQL.
 
-<img width="739" height="415" alt="image" src="https://github.com/user-attachments/assets/ec76be15-02c2-49b8-a46e-35c265829f57" />
+<img width="739" height="415" alt="image" src="screens/meme.png" />
 
 ## Запуск
 
-На винде нужен Docker Desktop с Linux-контейнерами и свободные порты 80 и 443. В PowerShell из папки проекта:
+На винде нужен Docker Desktop с Linux-контейнерами. Порты 80 и 443 должны быть свободны. Для первого запуска нужен интернет. Из папки проекта в PowerShell запускаю
 
 ~~~powershell
 .\start.ps1
 ~~~
 
-Скрипт создаёт пароли и самоподписанный сертификат, затем запускает nginx, два экземпляра API и базу. На Linux с OpenSSL можно выполнить `sh prepare.sh` и `docker compose up -d --build --wait`.
+Скрипт сам создаёт пароли и сертификат, поднимает базу, две копии апи и nginx. На Linux с Docker Compose и OpenSSL можно выполнить `sh prepare.sh`, затем `docker compose up -d --build --wait`.
 
-Адрес сайта — [https://localhost](https://localhost). Браузер может предупредить о сертификате. АПИ проверял через curl.
+Открываю [https://localhost](https://localhost). Браузер может предупредить о самоподписанном сертификате. На свежей базе список пустой. Добавляю монету, обновляю страницу и проверяю, что она осталась.
 
 ~~~powershell
 curl.exe -4 --cacert keys/cert.pem https://localhost/api
 ~~~
 
-На первом запуске список пустой. Для остановки достаточно `docker compose down`. Чтобы не потерять данные, нужно сохранить файл `.env` и том базы.
+## Как повторить проверки
+
+Для сайта хватает Docker. Для скриптов ниже у меня стоят Node.js 24 и Git for Windows. Команды запускаю по одной, пока проект работает. Из ZIP можно проверить всё локальное, включая откат в режиме demo.
+
+| Лаба | Что запустить |
+|---|---|
+| 0 | `node api-check.js` добавляет, меняет и удаляет тестовую запись |
+| 1 | `node check.js` на время останавливает A и проверяет ответы B |
+| 2 | `.\bench.ps1` сравнивает сборки. [Проверка сети и тома](lab2.md) |
+| 2★ | [Перезапуск базы](lab2-star.md), затем `.\load.ps1` для нагрузки |
+| 3 | [Запуски Actions](https://github.com/mrnftsol2011/CryptoList/actions) и [деплой из Git](lab3.md) |
+| 3★ | В Git Bash из папки проекта — `bash rollback.sh demo`. Обе копии апи на время отключатся |
+
+Остановка — `docker compose down`. Для следующего запуска с теми же данными сохраняю `.env` и том базы.
 
 ## Проверка
 
@@ -43,5 +56,3 @@ docker compose exec -T db psql -U coins -c "SELECT id, name, ticker, note FROM c
 ~~~
 
 ![Результат запроса](screens/state.png)
-
-Повторить проверку — `node api-check.js`
