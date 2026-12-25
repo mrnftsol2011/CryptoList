@@ -47,6 +47,6 @@ docker compose exec -T db psql -U coins -Atc 'select id,ticker from coins order 
 
 До и после получил те же три строки — `1|BTC`, `2|ETH` и `3|SOL`. Данные остались в томе `cryptolist_coins`. В [init.sql](init.sql) есть только создание таблицы.
 
-[Контейнеры и записи в базе](screens/state.png)
+![Контейнеры, whoami, проверка сети и записи до и после пересоздания БД](screens/database.png)
 
 [Лаба 2★](lab2-star.md)
