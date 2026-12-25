@@ -1,0 +1,73 @@
+name: CryptoList
+on:
+  push:
+    branches: [main, test-failure, scan-baseline]
+    paths-ignore: ['**.md', 'screens/**']
+  workflow_dispatch:
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+permissions:
+  contents: read
+  packages: write
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      IMAGE: ghcr.io/mrnftsol2011/cryptolist-api:${{ github.sha }}
+      TRIVY: aquasec/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36
+    steps:
+      - uses: actions/checkout@v4.2.2
+      - uses: actions/setup-node@v4.4.0
+        with:
+          node-version: '24.13.1'
+          cache: npm
+          cache-dependency-path: api/package-lock.json
+      - name: Tests
+        run: |
+          npm ci --prefix api
+          node --check web/app.js
+          node --check api/server.js
+          node --test api/test.js
+      - uses: docker/setup-buildx-action@v3.10.0
+      - uses: docker/build-push-action@v6.18.0
+        with:
+          context: api
+          file: ${{ github.ref_name == 'scan-baseline' && 'api/Dockerfile.bad' || 'api/Dockerfile' }}
+          tags: ${{ env.IMAGE }}
+          load: true
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - name: Trivy
+        run: |
+          docker save -o "$RUNNER_TEMP/scan.tar" "$IMAGE"
+          docker run --rm -v "$RUNNER_TEMP/scan.tar:/scan.tar:ro" "$TRIVY" image --input /scan.tar --scanners vuln --severity HIGH,CRITICAL --format json > scan.json
+          jq '[.Results[].Vulnerabilities[]?] | group_by(.Severity) | map({severity:.[0].Severity,count:length})' scan.json
+          jq -e '[.Results[].Vulnerabilities[]? | select(.Severity=="CRITICAL")] | length == 0' scan.json
+      - name: Publish
+        if: github.ref_name == 'main'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker push "$IMAGE"
+      - name: Deploy
+        if: github.ref_name == 'main'
+        run: |
+          sh prepare.sh
+          docker pull "$IMAGE"
+          API_IMAGE="$IMAGE" docker compose up -d --no-build --wait --wait-timeout 100
+      - name: Verify
+        if: github.ref_name == 'main'
+        run: |
+          curl -4fsSi --cacert keys/cert.pem https://localhost/api
+          node api-check.js
+          sleep 3
+          API_IMAGE="$IMAGE" node check.js
+      - name: Rollback drill
+        if: github.ref_name == 'main'
+        run: |
+          sleep 6
+          export API_IMAGE="$IMAGE"
+          bash rollback.sh demo

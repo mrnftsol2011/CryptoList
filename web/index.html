@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CryptoList — Коллекция</title>
+<link rel="stylesheet" href="/style.css">
+<script defer src="/app.js"></script>
+</head>
+<body>
+<header><div class="wrap bar">
+  <a class="brand" href="/"><svg width="36" height="36" viewBox="0 0 36 36" fill="#7354ef"><path d="M18 1 35 10 18 19 1 10Z"/><path d="M1 15 18 24 35 15V21L18 30 1 21Z" opacity=".72"/><path d="M1 25 18 34 35 25V28L18 37 1 28Z" opacity=".42"/></svg>CryptoList</a>
+  <span id="server" role="status">Подключение</span>
+  <button id="theme" aria-label="Сменить тему" title="Сменить тему"></button>
+  <button id="export">Экспорт</button>
+</div></header>
+<main class="wrap">
+ <section class="hero">
+  <div class="eyebrow"><span></span> ЛИЧНЫЙ КАТАЛОГ</div>
+  <h1>Мои криптовалюты</h1>
+  <p id="summary">Загрузка коллекции…</p>
+  <button id="add">Добавить монету</button>
+  <svg id="art" aria-hidden="true" viewBox="0 0 520 270"></svg>
+ </section>
+ <div class="tools">
+   <nav><button id="all" aria-pressed="true">Все монеты <small></small></button><button id="pins" aria-pressed="false">Избранное <small></small></button></nav>
+   <label class="search"><input type="search" placeholder="Поиск по коллекции" aria-label="Поиск по коллекции"><kbd>/</kbd></label>
+   <label class="order"><select aria-label="Сортировка"><option value="new">Сначала новые</option><option value="old">Сначала старые</option><option value="name">По названию</option><option value="ticker">По тикеру</option></select></label>
+ </div>
+ <section class="table" aria-label="Коллекция">
+  <div class="columns grid"><span></span><span>Монета</span><span>Тикер</span><span>Заметка</span><span>Действия</span></div>
+  <div id="rows"></div>
+ </section>
+ <footer><span id="count"></span><button id="refresh">Обновить</button></footer>
+</main>
+<dialog id="editor">
+ <form>
+  <h2>Новая монета</h2>
+  <label>Название<input name="coin" maxlength="60" placeholder="Bitcoin" required></label>
+  <label>Тикер<input name="ticker" maxlength="12" placeholder="BTC" pattern="[a-zA-Z0-9]+" required></label>
+  <label>Заметка<textarea name="note" maxlength="240" placeholder="Что стоит запомнить?" rows="4"></textarea></label>
+  <div class="actions"><button type="button" id="cancel">Отмена</button><button class="primary">Сохранить</button></div>
+  <div role="alert"></div>
+ </form>
+</dialog>
+<dialog id="confirm"><h2>Удалить монету?</h2><p></p><div class="actions"><button id="keep">Отмена</button><button id="remove">Удалить</button></div></dialog>
+<div id="toast" role="status" hidden></div>
+</body></html>

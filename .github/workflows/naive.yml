@@ -1,0 +1,11 @@
+name: Naive
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build --no-cache -t cryptolist:latest -f api/Dockerfile.bad api
+      - run: node --test api/test.js || true
