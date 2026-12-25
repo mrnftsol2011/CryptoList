@@ -22,6 +22,9 @@
 
 Главная страница отвечает `200 OK`. В заголовках — `Server: nginx` **без указания версии** (версия скрыта). Сайт работает на **WordPress**: это видно по доступному `/wp-json/`, стандартным файлам `readme.html` и `license.txt`, а также по структуре URL (`/room/...`).
 
+<img width="643" height="337" alt="image" src="https://github.com/user-attachments/assets/a2b785be-78bd-4d0d-a685-784c04266402" />
+
+
 `robots.txt` стандартный для WordPress: закрыты параметры запросов (`*?*`), архивы авторов и рубрик; указан `sitemap.xml`.
 
 ---
@@ -43,6 +46,8 @@
 
 **Вывод:** path traversal **не подтверждён**. Это ожидаемо для стандартной конфигурации nginx + WordPress, где статика отдаётся без уязвимого `alias`.
 
+<img width="598" height="138" alt="image" src="https://github.com/user-attachments/assets/dc29d30c-dfa1-46ac-8825-121434fa867b" />
+
 ---
 
 ### 2.2. Поиск скрытых страниц (аналог ffuf, вручную)
@@ -61,6 +66,8 @@ wp-json/wp/v2/users
 readme.html
 license.txt
 ```
+
+<img width="287" height="145" alt="image" src="https://github.com/user-attachments/assets/698fd6b2-2213-47c4-883b-79cd0cf29c7c" />
 
 **Результаты:**
 
@@ -85,6 +92,10 @@ license.txt
 TRACE — диагностический метод, который может вернуть полученный запрос в теле ответа. Если сервер его отражает, это может раскрывать заголовки, добавленные прокси.
 
 **Ожидаемое поведение nginx:** по умолчанию nginx возвращает `405 Not Allowed` на метод TRACE. Косвенное подтверждение — сервер не раскрывает версию и настроен стандартно.
+
+
+<img width="491" height="274" alt="image" src="https://github.com/user-attachments/assets/bf38033d-a3b8-45d4-88cc-7cfcf6751a51" />
+
 
 **Вывод:** отражения заголовков через TRACE **не обнаружено** (метод отклоняется). Это не уязвимость.
 
