@@ -95,6 +95,37 @@ docker compose exec -T front nc -w 2 $ip 5432
 
 Сначала получил `nc: bad address 'db'`. Это говорит только о том, что `front` не смог найти имя `db`. Поэтому через `docker inspect` посмотрел адрес базы. В этом запуске он был `172.20.0.2`. По IP подключение тоже не прошло, код выхода — 1. При этом `pg_isready` вернул `accepting connections`, а на сайте список загружался. Значит, сама база работала и через апи до неё можно было достучаться.
 
+### Проверка с двух сторон
+
+У `nc` по IP получилась пустая строка и код выхода 1. Чтобы было видно, что происходит с соединением, повторил опыт на отдельной копии проекта `clproof31`. На этот раз взял один IP базы и попробовал подключиться к нему из двух разных контейнеров.
+
+Для обеих попыток использовал один и тот же Node из образа апи. Через `--network container:...` дал временному контейнеру сетевое окружение сначала A, потом фронта. Так я смог проверить соединение из сети nginx, не устанавливая туда дополнительные пакеты.
+
+~~~powershell
+$ip = docker inspect (docker compose ps -q db) --format '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}'
+$image = docker inspect (docker compose ps -q a) --format '{{.Image}}'
+foreach ($service in 'a','front') {
+    $id = docker compose ps -q $service
+    Write-Output "TCP from $service to ${ip}:5432"
+    docker run --rm --network "container:$id" $image node -e "
+        const s = require('node:net').connect(5432, '$ip')
+        s.setTimeout(2500)
+        s.on('connect', () => { console.log('connected'); s.end() })
+        s.on('timeout', () => {
+            console.log('connection timeout (2500 ms)')
+            s.destroy()
+            process.exitCode = 1
+        })
+        s.on('error', e => { console.log(e.code); process.exitCode = 1 })
+    "
+    Write-Output "exit: $LASTEXITCODE"
+}
+~~~
+
+В этой копии адрес базы был `172.23.0.2`. Из A получил `connected`, а со стороны фронта за 2,5 секунды подключиться так и не получилось. Порт и IP в обоих случаях одинаковые.
+
+![Подключение из сетей A и front](screens/connection.png)
+
 ## Куда деваются монеты при пересоздании базы
 
 В [compose.yaml](compose.yaml) подключил том `coins` к `/var/lib/postgresql/data`. Сначала добавил монеты через сайт. На пустой базе сравнивать было бы бессмысленно, в обоих случаях получил бы пустой список.
@@ -114,6 +145,37 @@ docker compose exec -T db psql -U coins -Atc 'select id,ticker from coins order 
 Поэтому для обычной остановки использую `docker compose down` без `-v`. Если удалить и том, при следующем запуске Postgres создаст пустую таблицу, а мои заметки уже не вернутся.
 
 ![Контейнеры, whoami, проверка сети и записи до и после пересоздания БД](screens/database.png)
+
+### А если удалить контейнер совсем?
+
+На отдельном стенде `clproof31` я записал в пустую базу BTC и ETH с разными заметками. В этот раз остановил базу и удалил именно контейнер через `docker rm`. Перед удалением и после запуска сравнил ID контейнера, имя тома и строки в таблице.
+
+~~~powershell
+function Show-Database {
+    $db = docker compose ps -q db
+    docker inspect $db --format 'Container: {{.Id}}'
+    docker inspect $db --format '{{range .Mounts}}{{if .Name}}Volume: {{.Name}} -> {{.Destination}}{{end}}{{end}}'
+    docker compose exec -T db psql -U coins -Atc 'select id,ticker,note from coins order by id'
+}
+
+Show-Database
+$db = docker compose ps -q db
+docker compose stop db
+docker rm $db
+docker compose up -d --no-deps --wait db
+Show-Database
+~~~
+
+| Что сравнил | До удаления | После запуска |
+|---|---|---|
+| Начало ID контейнера | `b5ce1f57ef0f` | `868fc5c17509` |
+| Том | `clproof31_coins` | `clproof31_coins` |
+| BTC, id 1 | before rm | before rm |
+| ETH, id 2 | second row | second row |
+
+Новый контейнер подхватил старый том. Потом запросил `/api` через nginx и получил `200` от A. Обе заметки пришли и в JSON.
+
+![Удаление базы как контейнера, новый ID и ответ апи](screens/volume.png)
 
 ## Вывод
 

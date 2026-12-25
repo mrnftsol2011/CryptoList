@@ -91,6 +91,14 @@ jq -e '[.Results[].Vulnerabilities[]? | select(.Severity=="CRITICAL")] | length 
 
 [Все этапы запуска](screens/steps.png) · [Первый зелёный прогон](screens/push-main.jpg)
 
+### На каком шаге остановился каждый запуск
+
+Все три запуска относятся к основному [release.yml](.github/workflows/release.yml). Специально сверил статусы отдельных шагов в GitHub Actions. У `3620cdc` тест упал до сборки, у `8b5e9b0` образ уже собрался и только потом упал Trivy. В обоих случаях у Deploy стоит `skipped`. Для сравнения в `cc1fcbe` и Deploy, и Verify завершились успешно.
+
+Ниже вывод из GitHub по этим трём запускам. Оставил шаги от Tests до проверки отката. Строка `Run docker/build-push-action` здесь отвечает за сборку, а отправка образа в GHCR идёт отдельно на шаге Publish.
+
+![Статусы Tests, сборки, Trivy и Deploy из GitHub Actions](screens/jobs.png)
+
 ## Деплой
 
 GitHub Actions отправляет образ в GHCR с тегом по SHA коммита, скачивает его и поднимает через Compose. После curl скрипт [api-check.js](api-check.js) добавляет, меняет и удаляет запись. Потом запускается [проверка nginx](check.js).
