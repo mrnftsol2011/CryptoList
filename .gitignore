@@ -3,3 +3,4 @@ keys/
 node_modules/
 *.log
 .last-good
+.demo-base

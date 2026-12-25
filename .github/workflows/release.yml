@@ -57,7 +57,7 @@ jobs:
         run: |
           sh prepare.sh
           docker pull "$IMAGE"
-          API_IMAGE="$IMAGE" docker compose up -d --no-build --wait --wait-timeout 100
+          bash rollback.sh deploy "$IMAGE"
       - name: Verify
         if: github.ref_name == 'main'
         run: |
@@ -71,3 +71,15 @@ jobs:
           sleep 6
           export API_IMAGE="$IMAGE"
           bash rollback.sh demo
+      - name: Export tested image
+        if: github.ref_name == 'main'
+        run: docker save "$IMAGE" | gzip -1 > api.tar.gz
+        shell: bash
+      - uses: actions/upload-artifact@v4.6.2
+        if: github.ref_name == 'main'
+        with:
+          name: api-${{ github.sha }}
+          path: api.tar.gz
+          compression-level: 0
+          retention-days: 7
+          overwrite: true
